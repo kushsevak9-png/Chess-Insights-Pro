@@ -1,0 +1,14 @@
+{
+  "name": "insights",
+  "version": "1.0.0",
+  "description": "Full Insights-style dashboard for Chess.com usernames, backed by Chess.com Insights service data.",
+  "main": "script.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

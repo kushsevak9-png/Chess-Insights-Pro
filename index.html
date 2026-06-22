@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Insights Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="bg-noise"></div>
+  <div class="bg-orb a" aria-hidden="true"></div>
+  <div class="bg-orb b" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="title-wrap">
+      <div class="logo">CI</div>
+      <div>
+        <h1>Chess Insights Pro</h1>
+        <p>Real data from Chess.com Insights service</p>
+      </div>
+    </div>
+
+    <form id="filtersForm" class="filters" autocomplete="off">
+      <label class="field field-user">
+        <span>Username</span>
+        <input id="usernameInput" name="user" type="text" placeholder="hikaru" required>
+      </label>
+
+      <label class="field">
+        <span>Type</span>
+        <select id="typeSelect" name="type">
+          <option value="all">All</option>
+          <option value="rated">Rated</option>
+          <option value="unrated">Unrated</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Time Class</span>
+        <select id="timeClassSelect" name="timeClass">
+          <option value="blitz">Blitz</option>
+          <option value="rapid">Rapid</option>
+          <option value="bullet">Bullet</option>
+          <option value="daily">Daily</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Date Range</span>
+        <select id="dateRangeSelect" name="dateRange">
+          <option value="last30">Last 30</option>
+          <option value="last7">Last 7</option>
+          <option value="last90">Last 90</option>
+          <option value="lastYear">Last Year</option>
+          <option value="allTime">All Time</option>
+          <option value="customRange">Custom</option>
+        </select>
+      </label>
+
+      <div id="customRangeBox" class="custom-range hidden">
+        <label class="field field-mini">
+          <span>From (days ago)</span>
+          <input id="fromInput" name="from" type="number" min="0" value="30">
+        </label>
+        <label class="field field-mini">
+          <span>To (days ago)</span>
+          <input id="toInput" name="to" type="number" min="0" value="0">
+        </label>
+      </div>
+
+      <button id="analyzeBtn" type="submit">Analyze</button>
+    </form>
+
+    <div class="quick-users" id="quickUsers">
+      <button type="button" data-user="hikaru">hikaru</button>
+      <button type="button" data-user="magnuscarlsen">magnuscarlsen</button>
+      <button type="button" data-user="danielnaroditsky">danielnaroditsky</button>
+      <button type="button" data-user="gothamchess">gothamchess</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="panel profile">
+      <div class="profile-main">
+        <img id="avatar" src="" alt="Player avatar" referrerpolicy="no-referrer">
+        <div>
+          <h2 id="profileName">-</h2>
+          <p id="profileMeta">-</p>
+          <p id="profileSubMeta">-</p>
+          <div class="pill" id="timeClassPill">-</div>
+        </div>
+      </div>
+      <div class="profile-links">
+        <a id="profileLink" href="#" target="_blank" rel="noreferrer">Open Profile</a>
+        <a id="verifyInsightsLink" href="#" target="_blank" rel="noreferrer">Verify on Chess.com Insights</a>
+      </div>
+    </section>
+
+    <section id="statusBar" class="status status-idle">
+      Enter a username and run analysis.
+    </section>
+
+    <div id="dashboard" class="dashboard hidden">
+      <section class="panel">
+        <div class="section-head">
+          <h3>Overview</h3>
+          <p>Games played, result split, and volume over time</p>
+        </div>
+        <div class="overview-grid">
+          <article class="stat-card">
+            <span>Games Played</span>
+            <strong id="gamesPlayedValue">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Wins</span>
+            <strong id="winsValue">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Draws</span>
+            <strong id="drawsValue">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Losses</span>
+            <strong id="lossesValue">0</strong>
+          </article>
+        </div>
+        <div class="chart-wrap chart-lg">
+          <canvas id="gamesOverTimeChart"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Accuracy</h3>
+          <p>Average, result split, and move-number profile</p>
+        </div>
+        <div class="accuracy-top">
+          <div class="big-metric">
+            <span>Average Accuracy</span>
+            <strong id="overallAccuracyValue">0.0</strong>
+          </div>
+          <div class="accuracy-split">
+            <span id="winAccuracyValue">Win: 0.0</span>
+            <span id="drawAccuracyValue">Draw: 0.0</span>
+            <span id="lossAccuracyValue">Loss: 0.0</span>
+          </div>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-wrap">
+            <canvas id="accuracyOverTimeChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="accuracyByMoveChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Results by Opponent Rating</h3>
+          <p>Win/Draw/Loss share by opponent strength</p>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="opponentRatingChart"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Game Results</h3>
+          <p>How games end for wins, draws, and losses</p>
+        </div>
+        <div class="chart-grid-3">
+          <div class="chart-wrap">
+            <h4>Wins by...</h4>
+            <canvas id="winReasonsChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <h4>Draws by...</h4>
+            <canvas id="drawReasonsChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <h4>Losses by...</h4>
+            <canvas id="lossReasonsChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Game Shapes</h3>
+          <p>Distribution, result profile, and accuracy by shape</p>
+        </div>
+        <div class="chart-grid-3">
+          <div class="chart-wrap">
+            <canvas id="shapeDistributionChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="shapeResultsChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="shapeAccuracyChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Game Phases</h3>
+          <p>Where games end, accuracy, and results by phase</p>
+        </div>
+        <div id="phaseEndRows" class="phase-end-rows"></div>
+        <div class="chart-grid-2">
+          <div class="chart-wrap">
+            <canvas id="phaseAccuracyChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="phaseResultsChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Openings Performance</h3>
+          <p>Top openings for selected color</p>
+        </div>
+        <div class="sub-filter">
+          <label for="openingsColorSelect">Color:</label>
+          <select id="openingsColorSelect">
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Opening</th>
+                <th>Moves</th>
+                <th>Games</th>
+                <th>Performance</th>
+              </tr>
+            </thead>
+            <tbody id="openingsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Mastery</h3>
+          <p>How early you leave opening book</p>
+        </div>
+        <div class="sub-filter">
+          <label for="masteryColorSelect">Color:</label>
+          <select id="masteryColorSelect">
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+          <span class="mastery-value">Average book moves: <strong id="masteryAverage">0.0</strong></span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="bookMovesOverTimeChart"></canvas>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Opening</th>
+                <th>Total Games</th>
+                <th>You Leave Book First</th>
+                <th>Avg Book Depth</th>
+              </tr>
+            </thead>
+            <tbody id="masteryTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Tactics</h3>
+          <p>Found vs missed motifs</p>
+        </div>
+        <div class="table-grid">
+          <article class="mini-table">
+            <h4>Forks</h4>
+            <div id="forksRows"></div>
+          </article>
+          <article class="mini-table">
+            <h4>Mates</h4>
+            <div id="matesRows"></div>
+          </article>
+          <article class="mini-table">
+            <h4>Hanging Pieces</h4>
+            <div id="hangingRows"></div>
+          </article>
+          <article class="mini-table">
+            <h4>Free Pieces</h4>
+            <div id="freeRows"></div>
+          </article>
+          <article class="mini-table">
+            <h4>Pins</h4>
+            <div id="pinsRows"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Moves</h3>
+          <p>Move quality distribution and trend over time</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Classification</th>
+                <th>Percentage</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="moveQualityBody"></tbody>
+          </table>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="moveQualityOverTimeChart"></canvas>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Pieces</h3>
+          <p>Moves per piece and average accuracy per piece</p>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-wrap">
+            <canvas id="movesPerPieceChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="pieceAccuracyChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Castling</h3>
+          <p>Castling timing and results by castling phase</p>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-wrap">
+            <canvas id="castlingPhaseChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="castlingResultsChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <h3>Calendar</h3>
+          <p>Time-of-day and day-of-week performance</p>
+        </div>
+        <div class="chart-grid-2">
+          <div class="chart-wrap">
+            <canvas id="timeOfDayAccuracyChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="timeOfDayResultsChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="dayOfWeekGamesChart"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="dayOfWeekAccuracyChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>
